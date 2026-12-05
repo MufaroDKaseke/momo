@@ -54,7 +54,7 @@ const cards = {
     ${text('AWS infrastructure. AI-powered products.', 72, 457, 21, c.body, false)}
     <defs><clipPath id="portrait-clip"><rect x="838" y="151" width="268" height="357" rx="7"/></clipPath></defs>
     <rect x="851" y="164" width="268" height="357" rx="7" fill="none" stroke="${c.purple}" stroke-width="2"/>
-    <image x="650" y="-65" width="600" height="800" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait-clip)" xlink:href="data:image/jpeg;base64,${portrait}"/>
+    <image x="838" y="151" width="268" height="357" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait-clip)" xlink:href="data:image/jpeg;base64,${portrait}"/>
     ${asset('cat-astronaut.svg', 1035, 116, 108, 108)}
     <circle cx="811" cy="180" r="3" fill="${c.blue}"/><circle cx="1140" cy="463" r="2" fill="${c.white}"/>
   `),

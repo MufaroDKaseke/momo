@@ -140,3 +140,48 @@ test('blocked local storage still allows pausing; background tabs suspend motion
   motion.events.get('document:visibilitychange')();
   assert.equal(motion.root.dataset.pageHidden, 'false');
 });
+
+function homeFixture() {
+  const events = new Map();
+  const link = href => {
+    const attributes = new Map();
+    const classes = new Set();
+    return { classes,
+      getAttribute: key => key === 'href' ? href : attributes.get(key),
+      setAttribute: (key, value) => attributes.set(key, value),
+      removeAttribute: key => attributes.delete(key),
+      classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name) },
+    };
+  };
+  const home = link('/');
+  const experience = link('/#experience');
+  const contact = link('/#contact');
+  // Page positions for a 1000px viewport. The page ends at 4700px.
+  const layout = { experience: [900, 2000], contact: [4200, 4500] };
+  const window = { innerHeight: 1000, scrollY: 0,
+    addEventListener: (key, handler) => events.set(key, handler),
+    requestAnimationFrame: run => run(),
+  };
+  const document = {
+    documentElement: { scrollHeight: 4700 },
+    querySelector: () => ({ querySelector: () => home, querySelectorAll: () => [experience, contact] }),
+    getElementById: id => ({ getBoundingClientRect: () => ({ top: layout[id][0] - window.scrollY, bottom: layout[id][1] - window.scrollY }) }),
+  };
+  vm.runInNewContext(fs.readFileSync(new URL('../js/home.js', import.meta.url), 'utf8'), { window, document });
+  return {
+    scrollTo(y) { window.scrollY = y; events.get('scroll')(); },
+    current: () => [home, experience, contact].filter(item => item.classes.has('is-active'))
+      .map(item => [item.getAttribute('href'), item.getAttribute('aria-current')]),
+  };
+}
+
+test('home page highlights the listed section being read, and Home elsewhere', () => {
+  const page = homeFixture();
+  assert.deepEqual(page.current(), [['/', 'page']]);
+  page.scrollTo(700);
+  assert.deepEqual(page.current(), [['/#experience', 'location']]);
+  page.scrollTo(2400); // past Experience, in sections the navigation does not list
+  assert.deepEqual(page.current(), [['/', 'page']]);
+  page.scrollTo(3700); // page bottom, where Contact never reaches the reading line
+  assert.deepEqual(page.current(), [['/#contact', 'location']]);
+});

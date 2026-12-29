@@ -17,6 +17,14 @@ ROUTES = {
     '/blog/2024/5/tech_job_market_who_survives.html': 'blog/2024/5/tech_job_market_who_survives.html',
     '/404.html': '404.html',
 }
+# The one main navigation list, identical on every page.
+NAVIGATION = [
+    ('Home', '/'),
+    ('Experience', '/#experience'),
+    ('Blog', '/blog/'),
+    ('Builds', '/builds/'),
+    ('Contact', '/#contact'),
+]
 
 
 class Page(HTMLParser):
@@ -38,6 +46,9 @@ class Page(HTMLParser):
         self.jsonld = []
         self.in_jsonld = False
         self.json_text = ''
+        self.navigation = []
+        self.in_navigation = False
+        self.navigation_link = None
         self.feed(path.read_text(encoding='utf-8-sig'))
 
     def handle_starttag(self, tag, attrs):
@@ -46,6 +57,10 @@ class Page(HTMLParser):
             self.ids.append(a['id'])
         if tag in ('h1', 'h2', 'h3'):
             self.headings.append(tag)
+        if tag == 'nav' and a.get('id') == 'primary-navigation':
+            self.in_navigation = True
+        if tag == 'a' and self.in_navigation:
+            self.navigation_link = ['', a.get('href', '')]
         if tag == 'a':
             self.links.append(a.get('href', ''))
             if a.get('target') == '_blank':
@@ -80,12 +95,19 @@ class Page(HTMLParser):
             self.references.extend(a.get(ref, '').split())
 
     def handle_data(self, data):
+        if self.navigation_link:
+            self.navigation_link[0] += data
         if self.in_title:
             self.title += data
         if self.in_jsonld:
             self.json_text += data
 
     def handle_endtag(self, tag):
+        if tag == 'nav':
+            self.in_navigation = False
+        if tag == 'a' and self.navigation_link:
+            self.navigation.append(tuple(self.navigation_link))
+            self.navigation_link = None
         if tag == 'title':
             self.in_title = False
         if tag == 'script' and self.in_jsonld:
@@ -114,6 +136,7 @@ def main():
         assert page.headings.count('h1') == 1, f'{route}: expected one H1'
         duplicates = [id for id, count in Counter(page.ids).items() if count > 1]
         assert not duplicates, f'{route}: duplicate IDs {duplicates}'
+        assert page.navigation == NAVIGATION, f'{route}: main navigation differs, got {page.navigation}'
         assert page.canonical == 'https://momo.co.zw' + route, f'{route}: canonical'
         assert page.og_url == page.canonical, f'{route}: Open Graph URL'
         assert page.jsonld or route == '/404.html', f'{route}: missing structured data'
